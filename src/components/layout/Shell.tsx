@@ -60,6 +60,10 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="min-h-screen">
       <a
         href="#main"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById('main')?.focus();
+        }}
         className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-brand-500 focus:px-4 focus:py-2 focus:text-sm focus:text-white"
       >
         {t.nav.skip}
@@ -117,7 +121,7 @@ export function Shell({ children }: { children: ReactNode }) {
           aria-label={t.nav.menu}
           className={cn(
             'fixed inset-y-16 left-0 z-30 w-64 shrink-0 overflow-y-auto border-r border-slate-200 bg-white px-3 py-4 transition-transform thin-scroll dark:border-hairline dark:bg-canvas lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:translate-x-0',
-            menuOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full',
+            menuOpen ? 'translate-x-0 shadow-2xl' : 'invisible -translate-x-full lg:visible',
           )}
         >
           {groups.map((g) => (
@@ -165,7 +169,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
         {menuOpen && <div className="fixed inset-0 z-20 bg-slate-900/40 lg:hidden" onClick={() => setMenuOpen(false)} aria-hidden />}
 
-        <main id="main" className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main id="main" tabIndex={-1} className="scroll-mt-16 min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
           {children}
           <footer className="mt-16 border-t border-slate-200 pt-6 text-[11.5px] leading-relaxed text-slate-400 dark:border-hairline dark:text-faint">
             {t.meta.title} — {t.meta.tagline} · {t.common.simulatedHint}

@@ -2,52 +2,44 @@ import { useMemo, useState } from 'react';
 import { ArrowRight, Check, GraduationCap, RotateCcw, X } from 'lucide-react';
 import { useApp } from '../app/state';
 import { CONCEPT_BY_ID, QUIZ_IDS, shuffle } from '../content/curriculum';
-import type { ConceptId, QuizId } from '../i18n/content-en';
+import type { ConceptId } from '../i18n/content-en';
 import { Badge, Button, Card, Progress, Select } from '../components/ui';
 import { cn } from '../utils/cn';
 
-type Phase = 'setup' | 'running' | 'done';
-
 export function QuizPage() {
-  const { t, c, nav, recordQuiz } = useApp();
-  const [phase, setPhase] = useState<Phase>('setup');
-  const [count, setCount] = useState<'5' | '10' | '16'>('10');
-  const [seed, setSeed] = useState(1);
-  const [index, setIndex] = useState(0);
-  const [picked, setPicked] = useState<number | null>(null);
-  const [answers, setAnswers] = useState<{ id: QuizId; correct: boolean }[]>([]);
-
-  const questions = useMemo(() => shuffle(QUIZ_IDS, seed).slice(0, parseInt(count)), [count, seed]);
+  const { t, c, nav, recordQuiz, attempt, setAttempt } = useApp();
+  const [result, setResult] = useState<typeof attempt>(null);
+  const [count, setCount] = useState<'5' | '10' | '16'>(attempt?.count ?? '10');
+  const session = attempt ?? result;
+  const { seed = 1, index = 0, answers = [] } = session ?? {};
+  const picked = answers[index]?.picked ?? null;
+  const questions = useMemo(() => shuffle(QUIZ_IDS, seed).slice(0, Number(count)), [count, seed]);
   const current = questions[index];
   const q = current ? c.quiz[current] : undefined;
   const score = answers.filter((a) => a.correct).length;
 
   const start = () => {
-    setSeed(Date.now());
-    setIndex(0);
-    setPicked(null);
-    setAnswers([]);
-    setPhase('running');
+    setResult(null);
+    setAttempt({ count, seed: Date.now(), index: 0, answers: [] });
   };
 
   const choose = (i: number) => {
-    if (picked !== null || !q || !current) return;
-    setPicked(i);
-    setAnswers((a) => [...a, { id: current, correct: i === q.correct }]);
+    if (!attempt || picked !== null || !q) return;
+    setAttempt({ ...attempt, answers: [...answers, { id: current, picked: i, correct: i === q.correct }] });
   };
 
   const advance = () => {
+    if (!attempt || picked === null) return;
     if (index + 1 >= questions.length) {
-      const finalScore = answers.filter((a) => a.correct).length;
-      recordQuiz(finalScore, questions.length);
-      setPhase('done');
+      recordQuiz(score, questions.length);
+      setResult(attempt);
+      setAttempt(null);
     } else {
-      setIndex((i) => i + 1);
-      setPicked(null);
+      setAttempt({ ...attempt, index: index + 1 });
     }
   };
 
-  if (phase === 'setup') {
+  if (!session) {
     return (
       <div className="mx-auto max-w-2xl space-y-6">
         <header>
@@ -79,7 +71,7 @@ export function QuizPage() {
     );
   }
 
-  if (phase === 'done') {
+  if (result) {
     const pct = score / questions.length;
     const verdict = pct === 1 ? t.quiz.perfect : pct >= 0.6 ? t.quiz.good : t.quiz.keepGoing;
     const missed = answers.filter((a) => !a.correct);
@@ -128,6 +120,8 @@ export function QuizPage() {
   }
 
   if (!q || !current) return null;
+  // Keep original answer indices for scoring across translations.
+  const options = shuffle(q.a.map((_, i) => i), seed + index * 104729);
   const conceptId = q.concept as ConceptId;
 
   return (
@@ -139,6 +133,9 @@ export function QuizPage() {
         <span className="font-mono text-[12px] text-slate-500 dark:text-muted">
           {t.quiz.score}: {score}
         </span>
+        <Button size="sm" variant="ghost" onClick={() => setAttempt(null)} leading={<RotateCcw size={14} />}>
+          {t.common.restart}
+        </Button>
       </div>
       <Progress value={(index + (picked !== null ? 1 : 0)) / questions.length} />
 
@@ -146,7 +143,7 @@ export function QuizPage() {
         <h2 className="text-[17px] font-semibold leading-snug">{q.q}</h2>
 
         <ul className="mt-5 space-y-2">
-          {q.a.map((option, i) => {
+          {options.map((i, position) => {
             const isCorrect = i === q.correct;
             const isPicked = picked === i;
             const revealed = picked !== null;
@@ -173,9 +170,9 @@ export function QuizPage() {
                           : 'border-slate-300 text-slate-400 dark:border-edge dark:text-faint',
                     )}
                   >
-                    {revealed && isCorrect ? <Check size={11} /> : revealed && isPicked ? <X size={11} /> : String.fromCharCode(65 + i)}
+                    {revealed && isCorrect ? <Check size={11} /> : revealed && isPicked ? <X size={11} /> : String.fromCharCode(65 + position)}
                   </span>
-                  <span>{option}</span>
+                  <span>{q.a[i]}</span>
                 </button>
               </li>
             );

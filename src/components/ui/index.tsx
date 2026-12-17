@@ -1,4 +1,4 @@
-import { type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { cn } from '../../utils/cn';
 
 // ── Button ──────────────────────────────────────────────────
@@ -62,7 +62,7 @@ export function IconButton({ label, className, children, ...rest }: ButtonHTMLAt
   );
 }
 
-// ── Card / Panel / Section ──────────────────────────────────
+// ── Card / Section ──────────────────────────────────
 
 export function Card({
   children,
@@ -82,23 +82,6 @@ export function Card({
     >
       {children}
     </As>
-  );
-}
-
-export function Panel({ title, subtitle, actions, children, className, bodyClass }: { title?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; bodyClass?: string }) {
-  return (
-    <section className={cn('overflow-hidden rounded-[14px] border border-slate-200 bg-white dark:border-hairline dark:bg-surface', className)}>
-      {(title || actions) && (
-        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-slate-100 px-4 py-3 dark:border-hairline/80">
-          <div className="min-w-0">
-            {title && <h3 className="truncate text-[13.5px] font-semibold tracking-tight text-slate-900 dark:text-ink">{title}</h3>}
-            {subtitle && <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-muted">{subtitle}</p>}
-          </div>
-          {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
-        </header>
-      )}
-      <div className={cn('p-4', bodyClass)}>{children}</div>
-    </section>
   );
 }
 
@@ -162,14 +145,45 @@ export function Pill({ children, active, onClick, className }: { children: React
 
 // ── Tabs ────────────────────────────────────────────────────
 
-export function Tabs<T extends string>({ tabs, value, onChange, className, size = 'md' }: { tabs: { id: T; label: ReactNode }[]; value: T; onChange: (v: T) => void; className?: string; size?: 'sm' | 'md' }) {
+export function navigateTabs(event: KeyboardEvent<HTMLDivElement>) {
+  const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+  const index = tabs.findIndex(tab => tab === event.target);
+  if (index < 0) return;
+  let next: number;
+  switch (event.key) {
+    case 'ArrowRight': next = (index + 1) % tabs.length; break;
+    case 'ArrowLeft': next = (index + tabs.length - 1) % tabs.length; break;
+    case 'Home': next = 0; break;
+    case 'End': next = tabs.length - 1; break;
+    default: return;
+  }
+  event.preventDefault();
+  if (next === index) return;
+  tabs[next].focus();
+  tabs[next].click();
+}
+
+export function Tabs<T extends string>({ tabs, value, onChange, label, panelId, className, size = 'md' }: {
+  tabs: { id: T; label: ReactNode }[];
+  value: T;
+  onChange: (v: T) => void;
+  label: string;
+  panelId?: string;
+  className?: string;
+  size?: 'sm' | 'md';
+}) {
   return (
-    <div role="tablist" className={cn('inline-flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-raised', className)}>
+    <div role={panelId ? 'tablist' : 'group'} aria-label={label}
+      onKeyDown={panelId ? navigateTabs : undefined}
+      className={cn('inline-flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-raised', className)}>
       {tabs.map((tab) => (
         <button
           key={tab.id}
-          role="tab"
-          aria-selected={value === tab.id}
+          role={panelId ? 'tab' : undefined}
+          aria-controls={panelId}
+          tabIndex={panelId && value !== tab.id ? -1 : 0}
+          aria-selected={panelId ? value === tab.id : undefined}
+          aria-pressed={panelId ? undefined : value === tab.id}
           onClick={() => onChange(tab.id)}
           className={cn(
             'rounded-lg font-medium transition-colors',

@@ -21,7 +21,7 @@ function Row({ icon, title, hint, children }: { icon: React.ReactNode; title: st
 }
 
 export function SettingsPage() {
-  const { t, locale, setLocale, theme, setTheme, detail, setDetail, motion, setMotion, progress, resetProgress, nav } = useApp();
+  const { t, locale, setLocale, theme, setTheme, detail, setDetail, motion, setMotion, progress, attempt, resetProgress, nav } = useApp();
   const [confirm, setConfirm] = useState(false);
   const [flash, setFlash] = useState(false);
   const done = progress.done.length;
@@ -59,6 +59,7 @@ export function SettingsPage() {
         <Row icon={theme === 'dark' ? <Moon size={16} /> : <Sun size={16} />} title={t.settings.theme} hint={t.settings.themeHint}>
           <Tabs
             size="sm"
+            label={t.settings.theme}
             value={theme}
             onChange={setTheme}
             tabs={[
@@ -71,6 +72,7 @@ export function SettingsPage() {
         <Row icon={<Globe2 size={16} />} title={t.settings.detail} hint={t.settings.detailHint}>
           <Tabs
             size="sm"
+            label={t.settings.detail}
             value={detail}
             onChange={setDetail}
             tabs={[
@@ -95,7 +97,7 @@ export function SettingsPage() {
           {best !== null && <Badge tone="teal">{Math.round(best * 100)}%</Badge>}
         </div>
 
-        {done > 0 || progress.quiz.length > 0 ? (
+        {done > 0 || progress.quiz.length > 0 || attempt || progress.last ? (
           <>
             <div className="mt-4">
               <div className="mb-1.5 flex items-center justify-between text-[12.5px]">
@@ -119,7 +121,6 @@ export function SettingsPage() {
                   {t.settings.resetProgress}
                 </Button>
               )}
-              {flash && <span className="text-[13px] text-teal-600 dark:text-teal-300">{t.settings.resetDone}</span>}
             </div>
           </>
         ) : (
@@ -131,6 +132,9 @@ export function SettingsPage() {
             />
           </div>
         )}
+        <div role="status" className="text-[13px] text-teal-600 dark:text-teal-300">
+          {flash && t.settings.resetDone}
+        </div>
       </Card>
     </div>
   );

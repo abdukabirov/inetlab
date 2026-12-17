@@ -53,11 +53,20 @@ export interface SubnetInfo {
   networkBinary: string;
 }
 
+function parseCidr(cidr: string) {
+  const parts = cidr.trim().split('/');
+  if (parts.length !== 2) return null;
+  const ip = parseIPv4(parts[0]);
+  const prefixText = parts[1].trim();
+  if (ip === null || !/^\d+$/.test(prefixText)) return null;
+  const prefix = Number(prefixText);
+  return prefix <= 32 ? { ip, prefix } : null;
+}
+
 export function calculateSubnet(cidr: string): SubnetInfo | null {
-  const [ipStr, prefixStr] = cidr.trim().split('/');
-  const ip = parseIPv4(ipStr ?? '');
-  const prefix = parseInt(prefixStr ?? '', 10);
-  if (ip === null || isNaN(prefix) || prefix < 0 || prefix > 32) return null;
+  const parsed = parseCidr(cidr);
+  if (!parsed) return null;
+  const { ip, prefix } = parsed;
   const mask = prefixToMask(prefix);
   const network = (ip & mask) >>> 0;
   const broadcast = (network | (~mask >>> 0)) >>> 0;
@@ -81,12 +90,10 @@ export function calculateSubnet(cidr: string): SubnetInfo | null {
 
 export function ipInCidr(ip: string, cidr: string): boolean {
   const n = parseIPv4(ip);
-  const [netStr, prefixStr] = cidr.split('/');
-  const net = parseIPv4(netStr ?? '');
-  const prefix = parseInt(prefixStr ?? '', 10);
-  if (n === null || net === null || isNaN(prefix)) return false;
-  const mask = prefixToMask(prefix);
-  return ((n & mask) >>> 0) === ((net & mask) >>> 0);
+  const network = parseCidr(cidr);
+  if (n === null || !network) return false;
+  const mask = prefixToMask(network.prefix);
+  return (n & mask) === (network.ip & mask);
 }
 
 export function isPrivateIPv4(ip: string): boolean {

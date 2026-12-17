@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { ArrowLeft, ArrowRight, BookMarked, Check, Clock, GraduationCap } from 'lucide-react';
 import { useApp } from '../app/state';
 import {
-  CONCEPTS, CONCEPT_BY_ID, LEVELS, conceptsInLevel, nextConcept, prevConcept, type VizId,
+  CONCEPTS, CONCEPT_BY_ID, LEVELS, conceptsInLevel, nextConcept, prevConcept, type LevelId, type VizId,
 } from '../content/curriculum';
 import type { ConceptId } from '../i18n/content-en';
 import { Badge, Button, Card, EmptyState, Note, Progress, Section, Tabs } from '../components/ui';
@@ -15,9 +15,13 @@ import { cn } from '../utils/cn';
 
 /* ── Learning path overview ──────────────────────────────── */
 
-export function LearnPage() {
+export function LearnPage({ level }: { level?: LevelId }) {
   const { t, c, nav, progress } = useApp();
   const done = progress.done.length;
+
+  useEffect(() => {
+    if (level) document.getElementById(level)?.scrollIntoView();
+  }, [level]);
 
   return (
     <div className="mx-auto max-w-[1180px] space-y-8">
@@ -189,6 +193,7 @@ export function ConceptPage({ id }: { id: string }) {
               </Badge>
               <Tabs
                 size="sm"
+                label={t.settings.detail}
                 value={detail}
                 onChange={setDetail}
                 className="ml-auto"

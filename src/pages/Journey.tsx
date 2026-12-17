@@ -86,6 +86,7 @@ export function JourneyPage() {
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <Tabs
             size="sm"
+            label={t.journey.speed}
             value={speed}
             onChange={setSpeed}
             tabs={[
@@ -96,6 +97,7 @@ export function JourneyPage() {
           />
           <Tabs
             size="sm"
+            label={t.settings.detail}
             value={detail}
             onChange={setDetail}
             tabs={[

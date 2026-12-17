@@ -46,6 +46,13 @@ describe('subnetting', () => {
     expect(b.firstHost).toBe('192.168.1.129');
     expect(b.lastHost).toBe('192.168.1.190');
   });
+  it.each(['10.0.0.0/-1', '10.0.0.0/33', '10.0.0.0/8abc', '10.0.0.0/8/24'])(
+    'rejects invalid CIDR %s',
+    (cidr) => {
+      expect(calculateSubnet(cidr)).toBeNull();
+      expect(ipInCidr('10.0.0.0', cidr)).toBe(false);
+    },
+  );
   it('handles membership', () => {
     expect(ipInCidr('10.1.2.3', '10.0.0.0/8')).toBe(true);
     expect(ipInCidr('11.1.2.3', '10.0.0.0/8')).toBe(false);

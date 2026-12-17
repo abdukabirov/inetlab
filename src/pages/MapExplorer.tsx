@@ -26,24 +26,21 @@ export function MapExplorerPage({ level = 'l1', nodeId }: { level?: MapLevel; no
   const topology = TOPOLOGIES[level];
   const steps = JOURNEY_BY_LEVEL[level];
 
-  const [selected, setSelected] = useState<string | null>(nodeId ?? topology.initial);
+  const selected = topology.nodes.find(node => node.id === nodeId)?.id ?? topology.initial;
   const [stage, setStage] = useState(-1);
   const [playing, setPlaying] = useState(false);
   const [tab, setTab] = useState<'node' | 'packet'>('node');
   const [drawer, setDrawer] = useState(false);
 
-  // Switching abstraction level resets the whole exploration…
-  useEffect(() => {
-    setSelected(topology.initial);
+  // Preserve keyboard focus on the level tabs while resetting playback.
+  const [previousLevel, setPreviousLevel] = useState(level);
+  if (previousLevel !== level) {
+    setPreviousLevel(level);
     setStage(-1);
     setPlaying(false);
     setTab('node');
-  }, [level, topology.initial]);
-
-  // …but selecting a node from the URL only moves the inspector.
-  useEffect(() => {
-    if (nodeId) setSelected(nodeId);
-  }, [nodeId]);
+    setDrawer(false);
+  }
 
   useEffect(() => {
     if (!playing) return;
@@ -84,7 +81,6 @@ export function MapExplorerPage({ level = 'l1', nodeId }: { level?: MapLevel; no
   };
 
   const select = (id: string) => {
-    setSelected(id);
     setTab('node');
     setDrawer(true);
     nav(`/map/${level}/${id}`);
@@ -116,6 +112,8 @@ export function MapExplorerPage({ level = 'l1', nodeId }: { level?: MapLevel; no
 
       <div className="flex flex-wrap items-center gap-3">
         <Tabs
+          label={t.common.level}
+          panelId="map-panel"
           value={level}
           onChange={(lv) => nav(`/map/${lv}`)}
           tabs={MAP_LEVELS.map((lv) => ({ id: lv, label: <span className="whitespace-nowrap">{t.map.levels[lv]}</span> }))}
@@ -131,7 +129,7 @@ export function MapExplorerPage({ level = 'l1', nodeId }: { level?: MapLevel; no
               <Button size="sm" onClick={() => { setPlaying(false); setStage((s) => Math.max(0, s - 1)); }} aria-label={t.common.previous}>
                 <SkipBack size={13} />
               </Button>
-              <Button size="sm" onClick={() => setPlaying((p) => !p)} aria-label={playing ? t.common.pause : t.common.play}>
+              <Button size="sm" onClick={stage === steps.length - 1 ? start : () => setPlaying(!playing)} aria-label={playing ? t.common.pause : t.common.play}>
                 {playing ? <Pause size={13} /> : <Play size={13} />}
               </Button>
               <Button size="sm" variant="primary" onClick={() => setStage((s) => Math.min(steps.length - 1, s + 1))} disabled={stage >= steps.length - 1} aria-label={t.common.next}>
@@ -147,7 +145,7 @@ export function MapExplorerPage({ level = 'l1', nodeId }: { level?: MapLevel; no
 
       <p className="text-[13px] text-slate-500 dark:text-muted">{t.map.levelHint[level]}</p>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div id="map-panel" role="tabpanel" aria-label={t.map.levels[level]} className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-3">
           <InternetMap
             topology={topology}

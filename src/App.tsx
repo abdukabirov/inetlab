@@ -9,6 +9,7 @@ import { GlossaryPage } from './pages/Glossary';
 import { QuizPage } from './pages/Quiz';
 import { NotFoundPage, SettingsPage } from './pages/Settings';
 import { MAP_LEVELS, type MapLevel } from './content/topology';
+import { LEVELS } from './content/curriculum';
 
 function Routes() {
   const { route, t, reduceMotion } = useApp();
@@ -37,11 +38,15 @@ function Routes() {
       return <HomePage />;
     case 'map': {
       const level = (MAP_LEVELS as string[]).includes(second ?? '') ? (second as MapLevel) : 'l1';
-      return <MapExplorerPage key={level} level={level} nodeId={third} />;
+      return <MapExplorerPage level={level} nodeId={third} />;
     }
     case 'journey':
       return <JourneyPage />;
     case 'learn':
+      if (second === 'level') {
+        const level = LEVELS.find(id => id === third);
+        return level ? <LearnPage level={level} /> : <NotFoundPage />;
+      }
       return second ? <ConceptPage key={second} id={second} /> : <LearnPage />;
     case 'glossary':
       return <GlossaryPage key={second ?? 'all'} termId={second} />;

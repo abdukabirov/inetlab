@@ -15,7 +15,7 @@
   <a href="https://inetlab.vercel.app/#/en">Live demo</a>
 </p>
 
-## What it does
+## Features
 
 - Explains the Internet through an interactive map with four levels: big picture, home network, Internet architecture, and global infrastructure.
 - Simulates an HTTPS request step by step, including DNS, TCP, TLS, routing, and encapsulation.
@@ -23,42 +23,29 @@
 - Includes a searchable glossary and quizzes with explanations for every answer.
 - Supports English, Russian, and Uzbek, plus dark and light themes and reduced-motion preferences.
 
-## Getting started
+## Quick start
 
-You need [Node.js](https://nodejs.org/) 20 or newer.
-
-1. Install the dependencies:
-
-   ```bash
-   git clone https://github.com/abdukabirov/inetlab.git
-   cd inetlab
-   npm ci
-   ```
-
-2. Start the development server:
-
-   ```bash
-   npm run dev
-   ```
-
-3. Open the local URL shown by Vite in your browser.
-
-## Commands
-
-| Command | What it does |
-|---|---|
-| `npm run dev` | Starts the local Vite development server |
-| `npm run build` | Creates an optimized production build in `dist/` |
-| `npm run preview` | Serves the production build locally |
-| `npx vitest run` | Runs the unit test suite |
-
-## Tests
-
-The test suite covers the networking models and curriculum integrity:
+Tested with [Node.js](https://nodejs.org/) 24.x.
 
 ```bash
-npx vitest run
+git clone https://github.com/abdukabirov/inetlab.git
+cd inetlab
+npm ci
+npm run dev
 ```
+
+Open the local URL printed by Vite.
+
+## Local checks
+
+| Command | Purpose |
+|---|---|
+| `npm run typecheck` | Checks the app and tests with TypeScript |
+| `npm test` | Runs unit tests for the networking models, curriculum, and progress recovery |
+| `npx playwright install chromium` | Installs Chromium for browser tests on first use |
+| `npm run test:e2e` | Builds the app and checks navigation, keyboard controls, quiz scoring, and settings in Playwright |
+| `npm run build` | Writes the production build to `dist/` |
+| `npm run preview` | Serves the production build locally |
 
 ## Project structure
 
@@ -75,6 +62,10 @@ src/
 └── main.tsx       React entry point
 ```
 
+Browser tests live in `e2e/`.
+
+See the project [architecture](ARCHITECTURE.md), [decisions](DECISIONS.md), and [progress and verification](PROGRESS.md).
+
 ## Built with
 
 [React](https://react.dev) · [TypeScript](https://www.typescriptlang.org) · [Vite](https://vite.dev) · [Tailwind CSS](https://tailwindcss.com) · [Vitest](https://vitest.dev) · [Lucide](https://lucide.dev)
@@ -82,3 +73,7 @@ src/
 ## Notes
 
 The visualizations are teaching models, not live network telemetry. They intentionally simplify real routing, DNS resolution, congestion control, and infrastructure details to make each concept easier to understand.
+
+## License
+
+Licensed under the [MIT License](LICENSE).

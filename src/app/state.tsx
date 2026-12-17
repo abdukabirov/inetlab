@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { emptyProgress, historyLimit, parseProgress, type Progress } from './progress';
 import { en, type Dict } from '../i18n/en';
 import { ru } from '../i18n/ru';
 import { uz } from '../i18n/uz';
-import { contentEn, type ContentDict, type ConceptId } from '../i18n/content-en';
+import { contentEn, type ContentDict, type QuizId } from '../i18n/content-en';
 import { contentRu } from '../i18n/content-ru';
 import { contentUz } from '../i18n/content-uz';
 
@@ -81,24 +82,16 @@ export function go(locale: Locale, path: string) {
 export type Theme = 'dark' | 'light';
 export type Detail = 'simple' | 'technical';
 
-interface Progress {
-  done: string[];
-  quiz: { at: number; score: number; total: number }[];
-  last: string | null;
-}
-
-const emptyProgress: Progress = { done: [], quiz: [], last: null };
-
-function loadProgress(): Progress {
-  try {
-    const raw = safeGet('iv.progress');
-    return raw ? { ...emptyProgress, ...(JSON.parse(raw) as Partial<Progress>) } : emptyProgress;
-  } catch {
-    return emptyProgress;
-  }
+interface QuizAttempt {
+  count: '5' | '10' | '16';
+  seed: number;
+  index: number;
+  answers: { id: QuizId; picked: number; correct: boolean }[];
 }
 
 interface AppCtx {
+  attempt: QuizAttempt | null;
+  setAttempt: (attempt: QuizAttempt | null) => void;
   locale: Locale;
   route: Route;
   t: Dict;
@@ -130,7 +123,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [detail, setDetailState] = useState<Detail>(() => (safeGet('iv.detail') === 'technical' ? 'technical' : 'simple'));
   const [motion, setMotionState] = useState<boolean>(() => safeGet('iv.motion') !== 'off');
   const [osReduce, setOsReduce] = useState(false);
-  const [progress, setProgress] = useState<Progress>(loadProgress);
+  const [progress, setProgress] = useState<Progress>(() => parseProgress(safeGet('iv.progress')));
+  const [attempt, setAttempt] = useState<QuizAttempt | null>(null);
 
   // Ensure the URL always carries a locale so deep links and refresh work.
   useEffect(() => {
@@ -194,10 +188,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
   const setLast = useCallback((id: string) => setProgress((p) => (p.last === id ? p : { ...p, last: id })), []);
   const recordQuiz = useCallback(
-    (score: number, total: number) => setProgress((p) => ({ ...p, quiz: [...p.quiz, { at: Date.now(), score, total }].slice(-30) })),
+    (score: number, total: number) => setProgress((p) => ({ ...p, quiz: [...p.quiz, { at: Date.now(), score, total }].slice(-historyLimit) })),
     [],
   );
-  const resetProgress = useCallback(() => setProgress(emptyProgress), []);
+  const resetProgress = useCallback(() => {
+    setAttempt(null);
+    setProgress(emptyProgress);
+  }, []);
 
   const value = useMemo<AppCtx>(
     () => ({
@@ -215,6 +212,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       motion,
       setMotion,
       reduceMotion: !motion || osReduce,
+      attempt,
+      setAttempt,
       progress,
       isDone,
       toggleDone,
@@ -222,7 +221,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       recordQuiz,
       resetProgress,
     }),
-    [route, setLocale, nav, href, theme, setTheme, detail, setDetail, motion, setMotion, osReduce, progress, isDone, toggleDone, setLast, recordQuiz, resetProgress],
+    [route, setLocale, nav, href, theme, setTheme, detail, setDetail, motion, setMotion, osReduce, attempt, progress, isDone, toggleDone, setLast, recordQuiz, resetProgress],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
@@ -232,10 +231,4 @@ export function useApp(): AppCtx {
   const v = useContext(Ctx);
   if (!v) throw new Error('useApp must be used within AppProvider');
   return v;
-}
-
-/** Convenience: concept content for the active locale, with a safe fallback. */
-export function useConcept(id: ConceptId) {
-  const { c } = useApp();
-  return c.concepts[id] ?? contentEn.concepts[id];
 }

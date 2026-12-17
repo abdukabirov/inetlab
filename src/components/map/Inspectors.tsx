@@ -1,10 +1,11 @@
+import { useId } from 'react';
 import { ArrowRight, Package } from 'lucide-react';
 import type { MapNode, MapTopology } from '../../content/topology';
 import { nodeLabel, nodeRole } from '../../content/topology';
 import type { JourneyStep } from '../../content/journey';
 import { LAYER_ORDER } from '../../content/journey';
 import { useApp } from '../../app/state';
-import { Button, KeyValue } from '../ui';
+import { Button, KeyValue, navigateTabs } from '../ui';
 import { NodeGlyph, NODE_ACCENT } from './InternetMap';
 import { cn } from '../../utils/cn';
 import { CONCEPT_BY_ID } from '../../content/curriculum';
@@ -196,14 +197,18 @@ export function PacketInspector({ step, topology }: { step: JourneyStep | null; 
 }
 
 export function InspectorShell({ tab, onTab, children }: { tab: 'node' | 'packet'; onTab: (v: 'node' | 'packet') => void; children: React.ReactNode }) {
+  const panelId = useId();
   const { t } = useApp();
   return (
     <div className="overflow-hidden rounded-[14px] border border-slate-200 bg-white dark:border-hairline dark:bg-surface">
-      <div className="flex border-b border-slate-100 dark:border-hairline/80" role="tablist" aria-label={t.map.inspector}>
+      <div className="flex border-b border-slate-100 dark:border-hairline/80" role="tablist" onKeyDown={navigateTabs} aria-label={t.map.inspector}>
         {([['node', t.map.node], ['packet', t.map.packet]] as const).map(([id, label]) => (
           <button
             key={id}
             role="tab"
+            aria-controls={panelId}
+            id={panelId + id}
+            tabIndex={tab === id ? 0 : -1}
             aria-selected={tab === id}
             onClick={() => onTab(id)}
             className={cn(
@@ -215,7 +220,7 @@ export function InspectorShell({ tab, onTab, children }: { tab: 'node' | 'packet
           </button>
         ))}
       </div>
-      {children}
+      <div id={panelId} role="tabpanel" aria-labelledby={panelId + tab} tabIndex={0}>{children}</div>
     </div>
   );
 }
